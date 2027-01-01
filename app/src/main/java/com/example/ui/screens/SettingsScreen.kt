@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -217,9 +219,11 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.labelLarge
                         )
 
-                        Row(
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             GeminiModelConfig.SUPPORTED_MODELS.forEach { model ->
                                 FilterChip(
@@ -227,11 +231,13 @@ fun SettingsScreen(
                                     onClick = { onSetGeminiModel(model) },
                                     label = {
                                         Text(
-                                            if (model == GeminiModelConfig.DEFAULT_MODEL) {
+                                            text = if (model == GeminiModelConfig.DEFAULT_MODEL) {
                                                 "$model (Mặc định)"
                                             } else {
                                                 model
-                                            }
+                                            },
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     },
                                     modifier = Modifier

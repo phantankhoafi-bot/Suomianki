@@ -882,6 +882,8 @@ class GeminiDictionaryService(
                 "API key Gemini không hợp lệ. Kiểm tra lại trong Cài đặt hoặc xóa key để dùng mặc định."
             "403" in lower || "app check" in lower ->
                 "Lỗi xác thực App Check / quyền truy cập Gemini (403)."
+            "firebaseapp" in lower && "not initialized" in lower ->
+                "Bản APK này chưa được đóng gói cấu hình Firebase (google-services.json). Hãy tải APK xuất trực tiếp từ AI Studio, thêm GOOGLE_SERVICES_JSON vào GitHub Secrets, hoặc dán API key Gemini riêng trong Cài đặt."
             else ->
                 "Không tra được từ: ${msg.ifBlank { "Lỗi không xác định" }}"
         }
