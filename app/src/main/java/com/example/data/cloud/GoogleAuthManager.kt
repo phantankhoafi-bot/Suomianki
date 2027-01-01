@@ -3,13 +3,17 @@ package com.example.data.cloud
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
+import java.security.MessageDigest
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -66,6 +70,30 @@ private fun resolveDefaultWebClientId(context: Context): String? {
     if (resId == 0) return null
     return runCatching { context.getString(resId) }.getOrNull()?.takeIf { it.isNotBlank() }
 }
+
+/**
+ * Returns the uppercase colon-separated SHA-1 fingerprint of the currently installed APK signing certificate.
+ */
+@Suppress("DEPRECATION")
+fun getAppSigningSha1(context: Context): String? = runCatching {
+    val pm = context.packageManager
+    val sigBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+        val signingInfo = info.signingInfo
+        val certs = if (signingInfo?.hasMultipleSigners() == true) {
+            signingInfo.apkContentsSigners
+        } else {
+            signingInfo?.signingCertificateHistory
+        }
+        certs?.firstOrNull()?.toByteArray()
+    } else {
+        val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+        info.signatures?.firstOrNull()?.toByteArray()
+    } ?: return null
+
+    val digest = MessageDigest.getInstance("SHA-1").digest(sigBytes)
+    digest.joinToString(":") { b -> "%02X".format(b.toInt() and 0xFF) }
+}.getOrNull()
 
 /**
  * Silent Google auto sign-in on app launch using GetGoogleIdOption (one option per request).
@@ -155,8 +183,30 @@ fun onGoogleSignInClicked(
                 onAuthError("Loại thông tin xác thực Google không hợp lệ.")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            val rawMsg = (e.errorMessage?.toString() ?: e.message).orEmpty()
+            val lower = rawMsg.lowercase()
+            Log.w("Auth", "Google Sign-In cancelled/rejected: $rawMsg", e)
+            val isPlayServicesConfigError = "16" in lower ||
+                "28444" in lower ||
+                "reauth" in lower ||
+                "developer" in lower ||
+                "sha" in lower ||
+                "caller" in lower ||
+                "failed" in lower
+            if (isPlayServicesConfigError) {
+                onAuthError("Google từ chối chữ ký APK này (chưa thêm mã SHA-1 của bản build GitHub vào Firebase Console). Copy mã SHA-1 bên dưới rồi thêm vào Firebase → Project Settings → Add fingerprint.")
+            } else {
+                onAuthCancelled()
+            }
+        } catch (e: GetCredentialException) {
+            val rawMsg = (e.errorMessage?.toString() ?: e.message).orEmpty()
+            val lower = rawMsg.lowercase()
+            Log.e("Auth", "Google Sign-In credential error: $rawMsg", e)
+            if ("28444" in lower || "16" in lower || "developer" in lower || "reauth" in lower || "sha" in lower) {
+                onAuthError("Google từ chối chữ ký APK này (thiếu SHA-1 trong Firebase Console). Copy mã SHA-1 bên dưới và thêm vào Firebase → Add fingerprint.")
+            } else {
+                onAuthError(rawMsg.ifBlank { "Đăng nhập Google thất bại. Vui lòng thử lại." })
+            }
         } catch (e: CancellationException) {
             // Re-throw so composition unmount on sign-in success is never logged as an error
             throw e

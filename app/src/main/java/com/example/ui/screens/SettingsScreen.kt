@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Person
@@ -86,6 +90,7 @@ import com.example.data.backup.RestoreMode
 import com.example.data.cloud.CloudSyncStatus
 import com.example.data.cloud.CloudSyncUiState
 import com.example.data.cloud.SignedInUser
+import com.example.data.cloud.getAppSigningSha1
 import com.example.data.cloud.onGoogleSignInClicked
 import com.example.data.preferences.AppSettings
 import com.example.domain.model.ThemePreference
@@ -689,6 +694,9 @@ private fun GoogleAccountSyncCard(
 
     var isSigningIn by remember { mutableStateOf(false) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
+    var localAuthError by remember { mutableStateOf<String?>(null) }
+    var showSha1Helper by remember { mutableStateOf(false) }
+    val apkSha1 = remember(context) { getAppSigningSha1(context) }
 
     val lastSyncLabel = remember(syncState.lastSyncedAtMs) {
         if (syncState.lastSyncedAtMs <= 0L) {
@@ -750,18 +758,37 @@ private fun GoogleAccountSyncCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
+                localAuthError?.let { err ->
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+
                 Button(
                     onClick = {
+                        localAuthError = null
                         isSigningIn = true
                         onGoogleSignInClicked(
                             context = context,
                             credentialManager = credentialManager,
                             onAuthSuccess = {
                                 isSigningIn = false
+                                localAuthError = null
                                 onAuthSuccess()
                             },
                             onAuthError = { msg ->
                                 isSigningIn = false
+                                localAuthError = msg
+                                showSha1Helper = true
                                 onAuthError(msg)
                             },
                             scope = scope,
@@ -788,6 +815,56 @@ private fun GoogleAccountSyncCard(
                         Icon(Icons.Filled.Login, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Đăng nhập bằng Google để đồng bộ")
+                    }
+                }
+
+                if (!apkSha1.isNullOrBlank()) {
+                    TextButton(
+                        onClick = { showSha1Helper = !showSha1Helper },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            if (showSha1Helper) "Ẩn mã SHA-1 bản cài" else "Chọn tài khoản không vào được? Xem mã SHA-1"
+                        )
+                    }
+
+                    if (showSha1Helper) {
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Mã SHA-1 của bản APK này (dán vào Firebase Console → Project Settings → Add fingerprint):",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = apkSha1,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        cm?.setPrimaryClip(ClipData.newPlainText("SuomiKortti SHA-1", apkSha1))
+                                        onAuthError("Đã sao chép mã SHA-1! Dán vào Firebase Console → Add fingerprint.")
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("copy_apk_sha1_button")
+                                ) {
+                                    Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Sao chép mã SHA-1")
+                                }
+                            }
+                        }
                     }
                 }
             } else {
