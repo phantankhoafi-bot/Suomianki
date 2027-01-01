@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">SuomiKortti</string>
+    <string name="nav_study">Học</string>
+    <string name="nav_add">Thêm</string>
+    <string name="nav_cards">Thẻ</string>
+    <string name="nav_stats">Thống kê</string>
+    <string name="nav_settings">Cài đặt</string>
+    <string name="onboarding_title">Chào mừng đến với SuomiKortti</string>
+    <string name="onboarding_subtitle">Học từ vựng tiếng Phần Lan bài bản với thuật toán FSRS dành cho người Việt.</string>
+    <string name="onboarding_start">Bắt đầu học ngay</string>
+    <string name="tts_sample_sentence">Hyvää päivää! Tervetuloa opiskelemaan suomea.</string>
+</resources>

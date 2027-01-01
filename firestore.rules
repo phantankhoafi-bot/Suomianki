@@ -1,0 +1,270 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list &&
+        val.size() <= maxItems &&
+        (val.size() == 0 || (val[0] is string && val[0].size() <= 300));
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidString(data.displayName, 0, 120) &&
+        isValidString(data.email, 0, 200) &&
+        (!('photoUrl' in data) || data.photoUrl == null || isValidString(data.photoUrl, 0, 600)) &&
+        data.dailyNewLimit is int && data.dailyNewLimit >= 1 && data.dailyNewLimit <= 500 &&
+        data.dailyReviewLimit is int && data.dailyReviewLimit >= 1 && data.dailyReviewLimit <= 2000 &&
+        data.dailyGoalReviews is int && data.dailyGoalReviews >= 1 && data.dailyGoalReviews <= 2000 &&
+        data.themePreference in ['system', 'light', 'dark'] &&
+        (data.ttsSpeechRate is float || data.ttsSpeechRate is int) &&
+        data.ttsSpeechRate >= 0.4 && data.ttsSpeechRate <= 1.6 &&
+        isValidString(data.geminiModel, 1, 80) &&
+        data.clientUpdatedAt is int && data.clientUpdatedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudDeck(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidString(data.name, 1, 160) &&
+        isValidString(data.description, 0, 500) &&
+        data.newLimitPerDay is int && data.newLimitPerDay >= 1 && data.newLimitPerDay <= 500 &&
+        data.reviewLimitPerDay is int && data.reviewLimitPerDay >= 1 && data.reviewLimitPerDay <= 2000 &&
+        data.clientCreatedAt is int && data.clientCreatedAt >= 0 &&
+        data.clientUpdatedAt is int && data.clientUpdatedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudCard(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidId(data.deckCloudId) &&
+        isValidString(data.deckName, 1, 160) &&
+        isValidString(data.lemma, 1, 200) &&
+        isValidString(data.inputForm, 0, 200) &&
+        isValidString(data.inputFormExplanation, 0, 1000) &&
+        isValidStringList(data.meanings, 30) &&
+        isValidString(data.partOfSpeech, 1, 40) &&
+        data.cefrLevel in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] &&
+        isValidString(data.sourceSentence, 0, 1000) &&
+        isValidStringList(data.tags, 30) &&
+        data.linguistics is map && data.linguistics.size() <= 16 &&
+        data.needsCheck is bool &&
+        data.state is int && data.state >= 0 && data.state <= 3 &&
+        data.dueAt is int && data.dueAt >= 0 &&
+        (data.stability is float || data.stability is int) && data.stability >= 0 &&
+        (data.difficulty is float || data.difficulty is int) && data.difficulty >= 0 &&
+        data.elapsedDays is int && data.elapsedDays >= 0 &&
+        data.scheduledDays is int && data.scheduledDays >= 0 &&
+        data.reps is int && data.reps >= 0 &&
+        data.lapses is int && data.lapses >= 0 &&
+        (!('lastReviewAt' in data) || data.lastReviewAt == null || (data.lastReviewAt is int && data.lastReviewAt >= 0)) &&
+        data.suspended is bool &&
+        data.buriedUntil is int && data.buriedUntil >= 0 &&
+        data.clientCreatedAt is int && data.clientCreatedAt >= 0 &&
+        data.clientUpdatedAt is int && data.clientUpdatedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudReviewLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidId(data.deckCloudId) &&
+        isValidString(data.deckName, 1, 160) &&
+        isValidId(data.cardCloudId) &&
+        isValidString(data.cardLemma, 1, 200) &&
+        data.rating is int && data.rating >= 1 && data.rating <= 4 &&
+        data.studyMode in ['FI_TO_VI', 'VI_TO_FI', 'QUIZ', 'DICTATION', 'CLOZE'] &&
+        data.stateBefore is int && data.stateBefore >= 0 && data.stateBefore <= 3 &&
+        data.stateAfter is int && data.stateAfter >= 0 && data.stateAfter <= 3 &&
+        (data.stabilityBefore is float || data.stabilityBefore is int) && data.stabilityBefore >= 0 &&
+        (data.stabilityAfter is float || data.stabilityAfter is int) && data.stabilityAfter >= 0 &&
+        (data.difficultyBefore is float || data.difficultyBefore is int) && data.difficultyBefore >= 0 &&
+        (data.difficultyAfter is float || data.difficultyAfter is int) && data.difficultyAfter >= 0 &&
+        data.elapsedDays is int && data.elapsedDays >= 0 &&
+        data.scheduledDays is int && data.scheduledDays >= 0 &&
+        data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 3600000 &&
+        data.reviewedAt is int && data.reviewedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- USER PROFILE (PII strictly owner-only; no list) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'email', 'dailyNewLimit', 'dailyReviewLimit',
+          'dailyGoalReviews', 'themePreference', 'ttsSpeechRate', 'geminiModel',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoUrl', 'dailyNewLimit', 'dailyReviewLimit',
+          'dailyGoalReviews', 'themePreference', 'ttsSpeechRate', 'geminiModel',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoUrl', 'dailyNewLimit', 'dailyReviewLimit',
+          'dailyGoalReviews', 'themePreference', 'ttsSpeechRate', 'geminiModel',
+          'clientUpdatedAt', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- DECKS SUBCOLLECTION ---
+      match /decks/{deckId} {
+        allow get: if isOwner(userId) && isValidId(deckId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(deckId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'description', 'newLimitPerDay', 'reviewLimitPerDay',
+            'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'description', 'newLimitPerDay', 'reviewLimitPerDay',
+            'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidCloudDeck(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(deckId) &&
+          isValidCloudDeck(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().clientCreatedAt == existing().clientCreatedAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'newLimitPerDay', 'reviewLimitPerDay',
+            'clientUpdatedAt', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(deckId);
+      }
+
+      // --- CARDS SUBCOLLECTION ---
+      match /cards/{cardId} {
+        allow get: if isOwner(userId) && isValidId(cardId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(cardId) &&
+          incoming().keys().hasAll([
+            'userId', 'deckCloudId', 'deckName', 'lemma', 'inputForm', 'inputFormExplanation',
+            'meanings', 'partOfSpeech', 'cefrLevel', 'sourceSentence', 'tags', 'linguistics',
+            'needsCheck', 'state', 'dueAt', 'stability', 'difficulty', 'elapsedDays',
+            'scheduledDays', 'reps', 'lapses', 'suspended', 'buriedUntil',
+            'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'deckCloudId', 'deckName', 'lemma', 'inputForm', 'inputFormExplanation',
+            'meanings', 'partOfSpeech', 'cefrLevel', 'sourceSentence', 'tags', 'linguistics',
+            'needsCheck', 'state', 'dueAt', 'stability', 'difficulty', 'elapsedDays',
+            'scheduledDays', 'reps', 'lapses', 'lastReviewAt', 'suspended', 'buriedUntil',
+            'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidCloudCard(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(cardId) &&
+          isValidCloudCard(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().clientCreatedAt == existing().clientCreatedAt &&
+          (
+            // Action 1: Update card content, linguistics, or deck placement
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'deckCloudId', 'deckName', 'lemma', 'inputForm', 'inputFormExplanation',
+              'meanings', 'partOfSpeech', 'cefrLevel', 'sourceSentence', 'tags',
+              'linguistics', 'needsCheck', 'suspended', 'buriedUntil',
+              'clientUpdatedAt', 'updatedAt'
+            ]) ||
+            // Action 2: Update FSRS scheduling & review progress
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'state', 'dueAt', 'stability', 'difficulty', 'elapsedDays',
+              'scheduledDays', 'reps', 'lapses', 'lastReviewAt', 'suspended', 'buriedUntil',
+              'clientUpdatedAt', 'updatedAt'
+            ]) ||
+            // Action 3: Full offline-first sync reconciliation update
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'deckCloudId', 'deckName', 'lemma', 'inputForm', 'inputFormExplanation',
+              'meanings', 'partOfSpeech', 'cefrLevel', 'sourceSentence', 'tags',
+              'linguistics', 'needsCheck', 'state', 'dueAt', 'stability', 'difficulty',
+              'elapsedDays', 'scheduledDays', 'reps', 'lapses', 'lastReviewAt',
+              'suspended', 'buriedUntil', 'clientUpdatedAt', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(cardId);
+      }
+
+      // --- REVIEW LOGS SUBCOLLECTION (Append-only immutable history) ---
+      match /reviewLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(logId) &&
+          incoming().keys().hasAll([
+            'userId', 'deckCloudId', 'deckName', 'cardCloudId', 'cardLemma',
+            'rating', 'studyMode', 'stateBefore', 'stateAfter',
+            'stabilityBefore', 'stabilityAfter', 'difficultyBefore', 'difficultyAfter',
+            'elapsedDays', 'scheduledDays', 'durationMs', 'reviewedAt', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'deckCloudId', 'deckName', 'cardCloudId', 'cardLemma',
+            'rating', 'studyMode', 'stateBefore', 'stateAfter',
+            'stabilityBefore', 'stabilityAfter', 'difficultyBefore', 'difficultyAfter',
+            'elapsedDays', 'scheduledDays', 'durationMs', 'reviewedAt', 'createdAt'
+          ]) &&
+          isValidCloudReviewLog(incoming(), userId);
+
+        // Append-only history cannot be mutated; deletion allowed for undo/cleanup by owner
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

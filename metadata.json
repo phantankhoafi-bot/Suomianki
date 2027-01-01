@@ -1,0 +1,6 @@
+{
+  "name": "SuomiKortti",
+  "description": "Ứng dụng học từ vựng tiếng Phần Lan với thẻ ghi nhớ FSRS dành cho người Việt.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

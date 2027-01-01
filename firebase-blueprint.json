@@ -1,0 +1,406 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and synced study preferences for SuomiKortti.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID matching document path."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google account."
+        },
+        "email": {
+          "type": "string",
+          "description": "Private user email address from Google account."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile photo URL."
+        },
+        "dailyNewLimit": {
+          "type": "integer",
+          "description": "Daily limit for new cards."
+        },
+        "dailyReviewLimit": {
+          "type": "integer",
+          "description": "Daily limit for review cards."
+        },
+        "dailyGoalReviews": {
+          "type": "integer",
+          "description": "Daily target number of reviews."
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["system", "light", "dark"],
+          "description": "App theme preference."
+        },
+        "ttsSpeechRate": {
+          "type": "number",
+          "description": "Finnish TTS speech rate between 0.5 and 1.5."
+        },
+        "geminiModel": {
+          "type": "string",
+          "description": "Preferred Gemini dictionary model."
+        },
+        "clientUpdatedAt": {
+          "type": "integer",
+          "description": "Client epoch millisecond timestamp for preference conflict resolution."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "dailyNewLimit",
+        "dailyReviewLimit",
+        "dailyGoalReviews",
+        "themePreference",
+        "ttsSpeechRate",
+        "geminiModel",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudDeck": {
+      "title": "CloudDeck",
+      "description": "User-owned vocabulary deck synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Deck name."
+        },
+        "description": {
+          "type": "string",
+          "description": "Deck description."
+        },
+        "newLimitPerDay": {
+          "type": "integer",
+          "description": "Deck-specific new cards per day limit."
+        },
+        "reviewLimitPerDay": {
+          "type": "integer",
+          "description": "Deck-specific review cards per day limit."
+        },
+        "clientCreatedAt": {
+          "type": "integer",
+          "description": "Client epoch ms creation time."
+        },
+        "clientUpdatedAt": {
+          "type": "integer",
+          "description": "Client epoch ms last update time for offline-first merge."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "description",
+        "newLimitPerDay",
+        "reviewLimitPerDay",
+        "clientCreatedAt",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudCard": {
+      "title": "CloudCard",
+      "description": "Finnish-Vietnamese vocabulary flashcard with full linguistics and FSRS scheduling state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "deckCloudId": {
+          "type": "string",
+          "description": "Cloud document ID of the owning deck."
+        },
+        "deckName": {
+          "type": "string",
+          "description": "Owning deck name for offline-first cross-device resolution."
+        },
+        "lemma": {
+          "type": "string",
+          "description": "Finnish base dictionary form."
+        },
+        "inputForm": {
+          "type": "string",
+          "description": "Original inflected or spoken form entered by user."
+        },
+        "inputFormExplanation": {
+          "type": "string",
+          "description": "Explanation of the input form."
+        },
+        "meanings": {
+          "type": "array",
+          "description": "Vietnamese meanings ordered by frequency."
+        },
+        "partOfSpeech": {
+          "type": "string",
+          "description": "Part of speech code."
+        },
+        "cefrLevel": {
+          "type": "string",
+          "enum": ["A1", "A2", "B1", "B2", "C1", "C2"],
+          "description": "CEFR difficulty level."
+        },
+        "sourceSentence": {
+          "type": "string",
+          "description": "Optional context sentence where the word appeared."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Card tags."
+        },
+        "linguistics": {
+          "type": "object",
+          "description": "Native structured map of declensions, conjugations, rektio, examples, collocations, register notes, and memory tips."
+        },
+        "needsCheck": {
+          "type": "boolean",
+          "description": "Flag indicating AI uncertainty."
+        },
+        "state": {
+          "type": "integer",
+          "description": "FSRS card state code (0..3)."
+        },
+        "dueAt": {
+          "type": "integer",
+          "description": "Next review epoch ms."
+        },
+        "stability": {
+          "type": "number",
+          "description": "FSRS stability."
+        },
+        "difficulty": {
+          "type": "number",
+          "description": "FSRS difficulty."
+        },
+        "elapsedDays": {
+          "type": "integer",
+          "description": "FSRS elapsed days."
+        },
+        "scheduledDays": {
+          "type": "integer",
+          "description": "FSRS scheduled days."
+        },
+        "reps": {
+          "type": "integer",
+          "description": "Total repetitions."
+        },
+        "lapses": {
+          "type": "integer",
+          "description": "Total lapses."
+        },
+        "lastReviewAt": {
+          "type": "integer",
+          "description": "Optional epoch ms of last review."
+        },
+        "suspended": {
+          "type": "boolean",
+          "description": "Whether the card is suspended."
+        },
+        "buriedUntil": {
+          "type": "integer",
+          "description": "Epoch ms until which the card is buried."
+        },
+        "clientCreatedAt": {
+          "type": "integer",
+          "description": "Client epoch ms creation time."
+        },
+        "clientUpdatedAt": {
+          "type": "integer",
+          "description": "Client epoch ms last update time."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "deckCloudId",
+        "deckName",
+        "lemma",
+        "inputForm",
+        "inputFormExplanation",
+        "meanings",
+        "partOfSpeech",
+        "cefrLevel",
+        "sourceSentence",
+        "tags",
+        "linguistics",
+        "needsCheck",
+        "state",
+        "dueAt",
+        "stability",
+        "difficulty",
+        "elapsedDays",
+        "scheduledDays",
+        "reps",
+        "lapses",
+        "suspended",
+        "buriedUntil",
+        "clientCreatedAt",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudReviewLog": {
+      "title": "CloudReviewLog",
+      "description": "Immutable append-only review history entry for FSRS statistics and streaks.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "deckCloudId": {
+          "type": "string",
+          "description": "Owning deck cloud ID."
+        },
+        "deckName": {
+          "type": "string",
+          "description": "Owning deck name."
+        },
+        "cardCloudId": {
+          "type": "string",
+          "description": "Reviewed card cloud ID."
+        },
+        "cardLemma": {
+          "type": "string",
+          "description": "Reviewed card lemma."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "FSRS rating (1..4)."
+        },
+        "studyMode": {
+          "type": "string",
+          "enum": ["FI_TO_VI", "VI_TO_FI", "QUIZ", "DICTATION", "CLOZE"],
+          "description": "Study mode used for the review."
+        },
+        "stateBefore": {
+          "type": "integer",
+          "description": "FSRS state before review."
+        },
+        "stateAfter": {
+          "type": "integer",
+          "description": "FSRS state after review."
+        },
+        "stabilityBefore": {
+          "type": "number",
+          "description": "FSRS stability before review."
+        },
+        "stabilityAfter": {
+          "type": "number",
+          "description": "FSRS stability after review."
+        },
+        "difficultyBefore": {
+          "type": "number",
+          "description": "FSRS difficulty before review."
+        },
+        "difficultyAfter": {
+          "type": "number",
+          "description": "FSRS difficulty after review."
+        },
+        "elapsedDays": {
+          "type": "integer",
+          "description": "Elapsed days since previous review."
+        },
+        "scheduledDays": {
+          "type": "integer",
+          "description": "Newly scheduled interval in days."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Time spent answering in milliseconds."
+        },
+        "reviewedAt": {
+          "type": "integer",
+          "description": "Client epoch ms timestamp of review."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "deckCloudId",
+        "deckName",
+        "cardCloudId",
+        "cardLemma",
+        "rating",
+        "studyMode",
+        "stateBefore",
+        "stateAfter",
+        "stabilityBefore",
+        "stabilityAfter",
+        "difficultyBefore",
+        "difficultyAfter",
+        "elapsedDays",
+        "scheduledDays",
+        "durationMs",
+        "reviewedAt",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile and synced study preferences, restricted strictly to the authenticated owner."
+    },
+    "/users/{userId}/decks/{deckId}": {
+      "schema": { "$ref": "#/entities/CloudDeck" },
+      "description": "User's vocabulary decks scoped under their UID."
+    },
+    "/users/{userId}/cards/{cardId}": {
+      "schema": { "$ref": "#/entities/CloudCard" },
+      "description": "User's vocabulary flashcards with full linguistics and FSRS state."
+    },
+    "/users/{userId}/reviewLogs/{logId}": {
+      "schema": { "$ref": "#/entities/CloudReviewLog" },
+      "description": "Append-only user review history logs for streak and retention sync."
+    }
+  }
+}
