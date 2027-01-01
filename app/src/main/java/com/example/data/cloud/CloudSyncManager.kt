@@ -49,8 +49,14 @@ data class CloudSyncUiState(
 class CloudSyncManager(
     private val database: SuomiKorttiDatabase,
     private val settingsStore: SettingsDataStore,
-    private val cloudGateway: CloudStorageGateway
+    private val cloudGatewayProvider: () -> CloudStorageGateway
 ) {
+    constructor(
+        database: SuomiKorttiDatabase,
+        settingsStore: SettingsDataStore,
+        cloudGateway: CloudStorageGateway
+    ) : this(database, settingsStore, { cloudGateway })
+
     private val syncMutex = Mutex()
 
     suspend fun recordDeckDeletedOffline(deckName: String) {
@@ -80,6 +86,7 @@ class CloudSyncManager(
             try {
                 val uid = user.uid
                 require(uid.isNotBlank()) { "UID không hợp lệ." }
+                val cloudGateway = cloudGatewayProvider()
 
                 var deletedRemote = 0
 

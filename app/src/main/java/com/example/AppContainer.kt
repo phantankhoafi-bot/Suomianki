@@ -65,7 +65,7 @@ class AppContainer(context: Context) {
         CloudSyncManager(
             database = database,
             settingsStore = settingsDataStore,
-            cloudGateway = cloudFirestoreRepository
+            cloudGatewayProvider = { cloudFirestoreRepository }
         )
     }
 
