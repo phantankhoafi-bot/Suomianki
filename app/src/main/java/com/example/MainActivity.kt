@@ -71,6 +71,7 @@ import com.example.ui.screens.StudyScreen
 import com.example.ui.theme.SuomiKorttiTheme
 import com.example.util.configureAppCheck
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 
 class MainActivity : ComponentActivity() {
@@ -125,11 +126,24 @@ private fun SuomiKorttiAuthGate(
     appContainer: AppContainer,
     viewModel: MainViewModel
 ) {
+    val context = LocalContext.current
+    val isFirebaseInitialized = remember(context) { FirebaseApp.getApps(context).isNotEmpty() }
+    if (!isFirebaseInitialized) {
+        SuomiKorttiAppRoot(
+            viewModel = viewModel,
+            signedInUser = null,
+            cloudSyncState = CloudSyncUiState(status = CloudSyncStatus.OFFLINE_LOCAL),
+            onSyncNow = {
+                viewModel.showMessage("Bản APK này chưa có google-services.json — hãy tải APK từ AI Studio hoặc thêm Secret GOOGLE_SERVICES_JSON trên GitHub để bật đăng nhập Google.")
+            },
+            onSignOut = {}
+        )
+        return
+    }
     val auth = remember { Firebase.auth }
     val currentFirebaseUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
